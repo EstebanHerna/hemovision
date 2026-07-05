@@ -1,0 +1,94 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hemovision"
+version = "0.1.0"
+description = "Early visual detection of bacterial growth in blood cultures using computer vision"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Esteban A. Hernandez Sulvara", email = "ea.hernandezs1@uniandes.edu.co"},
+    {name = "Paula A. Becerra Lara", email = "p.becerral@uniandes.edu.co"},
+]
+keywords = ["sepsis", "blood-culture", "computer-vision", "turbidity", "time-series", "clinical-microbiology"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+]
+dependencies = [
+    "numpy>=1.24,<2.2",
+    "opencv-python-headless>=4.8",
+    "scikit-image>=0.21",
+    "scikit-learn>=1.3",
+    "Pillow>=10.0",
+    "typer>=0.9",
+    "rich>=13.0",
+]
+
+[project.optional-dependencies]
+api = [
+    "fastapi>=0.104",
+    "uvicorn>=0.24",
+    "pydantic>=2.0",
+    "httpx>=0.25",
+]
+ui = [
+    "streamlit>=1.28",
+]
+dev = [
+    "pytest>=7.4,<9",
+    "pytest-cov>=4.1,<6",
+    "ruff==0.15.20",
+    "mypy>=1.11,<2",
+    "pre-commit>=3.5",
+    "bandit[toml]>=1.7,<2",
+    "pip-audit>=2.7",
+]
+all = ["hemovision[api,ui]"]
+
+[project.scripts]
+hemovision = "hemovision.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["hemovision"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true
+warn_unused_ignores = false
+disallow_untyped_calls = false
+
+[[tool.mypy.overrides]]
+module = ["cv2", "cv2.*", "numpy", "numpy.*", "skimage", "skimage.*", "sklearn", "sklearn.*"]
+ignore_errors = true
+disallow_untyped_calls = false
+
+[tool.bandit]
+targets = ["src/hemovision"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --cov=src/hemovision --cov-report=term-missing"
