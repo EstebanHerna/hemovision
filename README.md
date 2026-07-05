@@ -44,11 +44,18 @@ git clone https://github.com/EstebanHerna/hemovision.git
 cd hemovision
 pip install -e ".[dev]"
 
+# Generate the synthetic validation dataset and train the baseline model
+python scripts/generate_synthetic_series.py
+python -m hemovision.training.train_baseline
+
 # Run the feature pipeline on a sample frame sequence
 python -m hemovision.cli analyze data/raw/sample_sequence/
 
-# Launch the demo
-streamlit run src/hemovision/app.py
+# Launch the demo (requires the ui extra: pip install -e ".[ui]")
+streamlit run app/streamlit_app.py
+
+# Serve the API (requires the api extra: pip install -e ".[api]")
+uvicorn hemovision.api.main:app --reload
 ```
 
 ## Tech stack

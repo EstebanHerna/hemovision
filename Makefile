@@ -1,7 +1,7 @@
-.PHONY: install test lint typecheck security clean
+.PHONY: install test lint typecheck security clean synthetic train demo api all
 
 install:
-	pip install -e ".[dev]"
+	pip install -e ".[all,dev]"
 
 test:
 	pytest tests/ -v --cov=src/hemovision --cov-report=term-missing
@@ -14,6 +14,18 @@ typecheck:
 
 security:
 	bandit -r src/hemovision/ -c pyproject.toml
+
+synthetic:
+	python scripts/generate_synthetic_series.py
+
+train:
+	python -m hemovision.training.train_baseline
+
+demo:
+	streamlit run app/streamlit_app.py
+
+api:
+	uvicorn hemovision.api.main:app --reload
 
 clean:
 	find . -type d -name __pycache__ -exec rm -rf {} +

@@ -90,7 +90,8 @@ def control_turbidity_std(records: list[VialRecord]) -> float:
     return float(np.std(np.concatenate(controls)))
 
 
-def _series_from_record(record: VialRecord) -> BottleTimeSeries:
+def series_from_record(record: VialRecord) -> BottleTimeSeries:
+    """Rebuild a BottleTimeSeries from a per-vial record for pipeline reuse."""
     series = BottleTimeSeries(bottle_id=record.vial_id)
     for i in range(int(record.frames.size)):
         features = OpticalFeatures(
@@ -111,7 +112,7 @@ def onset_frame(record: VialRecord, control_std: float) -> float:
     Returns the detected onset frame index, or the series length when no
     separation from the control baseline is found.
     """
-    series = _series_from_record(record)
+    series = series_from_record(record)
     result = detect_growth_onset(
         series, control_std, signal_column=0, sigma_threshold=SIGMA_THRESHOLD
     )
