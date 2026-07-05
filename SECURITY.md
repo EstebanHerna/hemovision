@@ -47,3 +47,27 @@ and their status are recorded below.
 - Auditor: Internal security review
 - Scope: `src/hemovision`, `scripts`, `app`, CI workflows and the container image
 - Date: 2026-07-05
+
+## Extended review
+
+A second, deeper review was performed beyond the nine-point checklist.
+
+| Area | Action | Result |
+| ---- | ------ | ------ |
+| Secret history scan | gitleaks 8.30.1 over the full commit history (`gitleaks git .`) | No leaks found across all commits |
+| Software bill of materials | CycloneDX SBOM generated with `cyclonedx-py environment -o docs/sbom.json` | `docs/sbom.json` (CycloneDX 1.6) |
+| API rate limiting | Per-IP sliding-window cap of 30 requests / 60 s on `/analyze` and `/analyze/csv` | The over-budget request returns 429 |
+| Input fuzzing | Property-based tests (hypothesis) drive `parse_series_csv` and `SeriesRequest` with NaN, infinity, empty, negative, ragged and mixed-type inputs | Every invalid input yields a controlled 4xx or `ValueError`, never a crash; the CSV parser was hardened to reject non-finite values and malformed CSV |
+| HTTP hardening | Explicit non-wildcard CORS plus `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy` headers | Verified by tests |
+| Container hardening | pip installs use `--no-cache-dir --no-compile` and `__pycache__` is stripped; non-root user; only port 8000 exposed | No pip cache or `.pyc` in the final image |
+
+### Ongoing practice
+
+- The SBOM is regenerated on each release; the committed file reflects the
+  development environment, so regenerate it from the deployment environment
+  (`.[api]` only) before publishing a release artifact.
+- Run `gitleaks git .` before each release; it can also be wired into CI with
+  the official gitleaks action.
+
+- Reviewer: Internal security review
+- Date: 2026-07-05

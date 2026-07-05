@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import io
 import itertools
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -67,15 +68,19 @@ def parse_series_csv(text: str, max_rows: int = MAX_FRAMES) -> VialRecord:
         A VialRecord ordered by frame.
 
     Raises:
-        ValueError: if the header, columns, row count or numeric values are invalid.
+        ValueError: if the header, columns, row count, or values are invalid or
+            non-finite, or the CSV itself is malformed.
     """
     reader = csv.DictReader(io.StringIO(text))
-    if reader.fieldnames is None:
-        raise ValueError("CSV has no header row")
-    missing = [column for column in REQUIRED_COLUMNS if column not in reader.fieldnames]
-    if missing:
-        raise ValueError(f"CSV is missing required columns: {missing}")
-    rows = list(itertools.islice(reader, max_rows + 1))
+    try:
+        if reader.fieldnames is None:
+            raise ValueError("CSV has no header row")
+        missing = [column for column in REQUIRED_COLUMNS if column not in reader.fieldnames]
+        if missing:
+            raise ValueError(f"CSV is missing required columns: {missing}")
+        rows = list(itertools.islice(reader, max_rows + 1))
+    except csv.Error as exc:
+        raise ValueError(f"malformed CSV: {exc}") from exc
     if len(rows) > max_rows:
         raise ValueError(f"CSV exceeds the maximum of {max_rows} rows")
     if not rows:
@@ -85,6 +90,9 @@ def parse_series_csv(text: str, max_rows: int = MAX_FRAMES) -> VialRecord:
         columns = {c: [float(row[c]) for row in ordered] for c in REQUIRED_COLUMNS}
     except (TypeError, ValueError) as exc:
         raise ValueError(f"CSV contains non-numeric values: {exc}") from exc
+    for name, values in columns.items():
+        if not all(math.isfinite(value) for value in values):
+            raise ValueError(f"CSV column {name} contains non-finite values")
     return record_from_columns(
         frames=columns["frame"],
         turbidity=columns["turbidity"],

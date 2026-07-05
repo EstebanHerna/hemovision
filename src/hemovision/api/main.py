@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 import math
+import time
+from collections import defaultdict, deque
+from collections.abc import Awaitable, Callable
 from functools import lru_cache
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, model_validator
 
 from hemovision.classification.classifier import GrowthClassifier
@@ -19,7 +23,59 @@ from hemovision.pipeline import (
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
+# Rate limiting: the analysis endpoints are CPU bound (feature aggregation plus
+# model inference), so a single client is capped at 30 requests per 60 seconds.
+# That comfortably covers interactive and scripted batch use while preventing one
+# IP from saturating CPU. Storage is in-process; a multi-worker deployment should
+# use a shared store (for example Redis) behind a reverse proxy.
+RATE_LIMIT = 30
+RATE_WINDOW_SECONDS = 60.0
+
+ALLOWED_ORIGINS = [
+    "http://localhost",
+    "http://localhost:8501",
+    "http://127.0.0.1:8501",
+]
+
 app = FastAPI(title="HemoVision API", version="0.1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
+
+_request_log: dict[str, deque[float]] = defaultdict(deque)
+
+
+def reset_rate_limiter() -> None:
+    """Clear the in-memory rate-limit state (used by tests)."""
+    _request_log.clear()
+
+
+def rate_limit(request: Request) -> None:
+    """Reject a client that exceeds the per-IP request budget in the window."""
+    client = request.client.host if request.client else "unknown"
+    now = time.monotonic()
+    window = _request_log[client]
+    while window and now - window[0] > RATE_WINDOW_SECONDS:
+        window.popleft()
+    if len(window) >= RATE_LIMIT:
+        raise HTTPException(status_code=429, detail="Rate limit exceeded")
+    window.append(now)
+
+
+@app.middleware("http")
+async def security_headers(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """Attach conservative security headers to every response."""
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 class SeriesPoint(BaseModel):
@@ -77,7 +133,7 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/analyze", response_model=AnalysisResponse)
+@app.post("/analyze", response_model=AnalysisResponse, dependencies=[Depends(rate_limit)])
 def analyze(request: SeriesRequest) -> AnalysisResponse:
     """Analyze a time series supplied as JSON."""
     record = record_from_columns(
@@ -90,7 +146,7 @@ def analyze(request: SeriesRequest) -> AnalysisResponse:
     return _to_response(analyze_record(record, _model(), control_std=request.control_std))
 
 
-@app.post("/analyze/csv", response_model=AnalysisResponse)
+@app.post("/analyze/csv", response_model=AnalysisResponse, dependencies=[Depends(rate_limit)])
 async def analyze_csv(file: UploadFile = File(...)) -> AnalysisResponse:
     """Analyze a time series supplied as a CSV upload."""
     if file.filename is None or not file.filename.lower().endswith(".csv"):

@@ -13,7 +13,9 @@ COPY pyproject.toml README.md ./
 COPY src ./src
 COPY data/models ./data/models
 
-RUN pip install --upgrade pip && pip install ".[api]"
+RUN pip install --no-cache-dir --no-compile --upgrade pip \
+    && pip install --no-cache-dir --no-compile ".[api]" \
+    && find /usr/local/lib/python3.12 -name '__pycache__' -type d -prune -exec rm -rf {} +
 
 USER hemovision
 

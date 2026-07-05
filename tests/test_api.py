@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from hemovision.api import main
@@ -5,6 +6,12 @@ from hemovision.pipeline import MAX_FRAMES
 from hemovision.synthetic.generator import SyntheticConfig, generate_dataset
 
 client = TestClient(main.app)
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limiter():
+    main.reset_rate_limiter()
+    yield
 
 
 def _vial(label_index):
@@ -98,3 +105,17 @@ class TestAnalyzeCsv:
             "/analyze/csv", files={"file": ("series.csv", _single_vial_csv(0), "text/csv")}
         )
         assert response.status_code == 413
+
+
+class TestSecurity:
+    def test_security_headers_present(self):
+        response = client.get("/health")
+        assert response.headers["x-content-type-options"] == "nosniff"
+        assert response.headers["x-frame-options"] == "DENY"
+        assert response.headers["referrer-policy"] == "no-referrer"
+
+    def test_rate_limit_returns_429(self):
+        payload = _series_payload(0)
+        for _ in range(main.RATE_LIMIT):
+            assert client.post("/analyze", json=payload).status_code == 200
+        assert client.post("/analyze", json=payload).status_code == 429
