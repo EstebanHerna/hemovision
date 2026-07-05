@@ -44,6 +44,10 @@ api = [
 ui = [
     "streamlit>=1.28",
 ]
+notebook = [
+    "matplotlib>=3.7",
+    "jupyter>=1.0",
+]
 dev = [
     "pytest>=8.4,<10",
     "pytest-cov>=4.1,<8",
