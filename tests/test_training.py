@@ -1,14 +1,17 @@
 import numpy as np
 import pytest
 
-from hemovision.synthetic.generator import SyntheticConfig, generate_dataset, write_dataset_csv
-from hemovision.training.train_baseline import (
+from hemovision.features.aggregation import (
     aggregate_features,
     build_matrix,
     control_turbidity_std,
-    load_vial_records,
     onset_frame,
+)
+from hemovision.synthetic.generator import SyntheticConfig, generate_dataset, write_dataset_csv
+from hemovision.training.train_baseline import (
+    load_vial_records,
     train_and_evaluate,
+    train_baseline,
 )
 from hemovision.utils.model_io import load_verified_model, save_model_with_hash
 
@@ -89,3 +92,15 @@ class TestModelIo:
         model_path.write_bytes(model_path.read_bytes() + b"tampered")
         with pytest.raises(ValueError):
             load_verified_model(model_path)
+
+
+class TestTrainBaselineEndToEnd:
+    def test_writes_model_and_returns_report(self, dataset_csv, tmp_path):
+        model_path = tmp_path / "model.pkl"
+        report = train_baseline(dataset_path=dataset_csv, model_path=model_path, compare_svm=True)
+        assert report.model_type == "random_forest"
+        assert report.accuracy >= 0.8
+        assert model_path.exists()
+        assert model_path.with_name(model_path.name + ".sha256").exists()
+        loaded = load_verified_model(model_path)
+        assert loaded.predict(build_matrix(load_vial_records(dataset_csv))[0][0]) is not None

@@ -10,14 +10,13 @@ from pathlib import Path
 import numpy as np
 
 from hemovision.classification.classifier import GrowthClassifier
-from hemovision.classification.onset import detect_growth_onset
-from hemovision.training.train_baseline import (
-    DEFAULT_MODEL,
+from hemovision.features.aggregation import (
     SIGMA_THRESHOLD,
     VialRecord,
     aggregate_features,
-    series_from_record,
+    onset_index,
 )
+from hemovision.training.train_baseline import DEFAULT_MODEL
 from hemovision.utils.model_io import load_verified_model
 
 REQUIRED_COLUMNS: tuple[str, ...] = ("frame", "turbidity", "variance", "glcm_contrast", "hue_delta")
@@ -102,14 +101,8 @@ def analyze_record(
     frame_interval_minutes: float = DEFAULT_FRAME_INTERVAL_MINUTES,
 ) -> AnalysisResult:
     """Detect onset and classify a single vial series against the baseline model."""
-    onset = detect_growth_onset(
-        series_from_record(record),
-        control_std,
-        signal_column=0,
-        sigma_threshold=SIGMA_THRESHOLD,
-    )
+    onset_frame = onset_index(record.turbidity, control_std, SIGMA_THRESHOLD)
     prediction = model.predict(aggregate_features(record, control_std))
-    onset_frame = onset.onset_index if onset.detected else None
     onset_minutes = None if onset_frame is None else float(onset_frame) * frame_interval_minutes
     return AnalysisResult(
         classification="growth" if prediction.is_growing else "control",

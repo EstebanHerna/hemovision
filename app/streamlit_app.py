@@ -12,6 +12,7 @@ import pandas as pd
 import streamlit as st
 
 from hemovision.classification.classifier import GrowthClassifier
+from hemovision.features.aggregation import VialRecord
 from hemovision.pipeline import (
     AnalysisResult,
     analyze_record,
@@ -26,7 +27,6 @@ from hemovision.synthetic.generator import (
     VialSeries,
     generate_dataset,
 )
-from hemovision.training.train_baseline import VialRecord
 
 ACCENT = "#0E7C7B"
 GROWTH_COLOR = "#C2410C"

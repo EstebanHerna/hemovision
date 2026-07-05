@@ -58,6 +58,16 @@ streamlit run app/streamlit_app.py
 uvicorn hemovision.api.main:app --reload
 ```
 
+## Development
+
+Install the pre-commit hooks (ruff, mypy and a file-size guard) once after cloning:
+
+```bash
+pip install -e ".[dev]"
+pre-commit install
+pre-commit run --all-files   # run against the whole tree on demand
+```
+
 ## Tech stack
 
 - OpenCV + scikit-image (optical feature extraction)

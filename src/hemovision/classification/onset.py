@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
+from hemovision.features.aggregation import onset_index
 from hemovision.features.timeseries import BottleTimeSeries
 
 
@@ -42,15 +43,12 @@ def detect_growth_onset(
     if matrix.size == 0:
         return OnsetResult(False, None, None, signal_column)
 
-    timestamps = series.timestamps()
     signal: NDArray[np.float64] = matrix[:, signal_column]
-    threshold = sigma_threshold * control_baseline_std
-
-    above = np.where(signal > threshold)[0]
-    if above.size == 0:
+    idx = onset_index(signal, control_baseline_std, sigma_threshold)
+    if idx is None:
         return OnsetResult(False, None, None, signal_column)
 
-    idx = int(above[0])
+    timestamps = series.timestamps()
     return OnsetResult(
         detected=True,
         onset_minutes=float(timestamps[idx]),
