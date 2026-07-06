@@ -66,7 +66,7 @@ honest interpretation are in [docs/RESULTS.md](docs/RESULTS.md).
 series, sigma-separation onset detection, Random Forest / SVM baseline with
 SHA-256-verified persistence, FastAPI service, Streamlit demo, an executed
 walkthrough notebook, tests (97% coverage), CI (ruff, mypy 3.10-3.12, bandit,
-pip-audit, CodeQL) and a container image.
+pip-audit) and a container image.
 
 **Missing (Phase 1):** real laboratory image capture, an inoculation and
 photography protocol executed with ATCC strains, and validation of the optical

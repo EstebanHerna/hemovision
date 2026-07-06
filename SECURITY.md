@@ -31,7 +31,7 @@ and their status are recorded below.
 | 5 | Size and DoS limits on inputs | Pass | The API caps JSON series length and CSV uploads (5 MB read cap, `.csv` only, row limit); the CSV parser enforces a row limit; the CLI caps the number of frames read from a sequence directory. |
 | 6 | Container hardening | Pass | The Docker image runs as a non-root `hemovision` user and ships a `.dockerignore` that excludes source not needed at runtime, caches, tests, notebooks and any `.env`. |
 | 7 | Model deserialization integrity | Pass | The baseline model is loaded through `load_verified_model`, which checks a committed SHA-256 digest before unpickling and rejects a tampered or corrupted file. |
-| 8 | CI security jobs | Pass | The pipeline runs `pip-audit`, `bandit` and CodeQL (`security-and-quality`) on pushes and pull requests to `main`. |
+| 8 | CI security jobs | Pass | `bandit` (Python SAST) and `pip-audit` (dependencies) run on every push and pull request to `main`. CodeQL is not wired as a workflow because it requires a public repository or GitHub Advanced Security; it can be enabled through GitHub's default code-scanning setup if the repository is made public. |
 | 9 | Documented security policy | Pass | This document records the review, reporting process and supported versions. |
 
 ### Deployment recommendations
